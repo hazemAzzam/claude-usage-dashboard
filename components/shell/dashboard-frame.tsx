@@ -66,7 +66,7 @@ function Frame({ children }: { children: ReactNode }) {
           onApplyRange={filters.applyRange}
           onAsk={() => setChatOpen(true)}
         />
-        <div className="mx-auto w-full max-w-6xl px-5 py-6">
+        <div className="mx-auto w-full max-w-screen-2xl px-4 py-4">
           {error && (
             <div className="mb-6 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
               {error}
