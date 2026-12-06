@@ -97,7 +97,8 @@ a **Refresh** button that forces a re-scan of your transcripts.
 
 ### 📊 Overview
 Your at-a-glance landing page:
-- **KPI cards** — total cost, sessions, cost per message and net savings from
+- **KPI cards** — total cost, total tokens (with the input / output / cache
+  write / cache read split), sessions, cost per message and net savings from
   caching, each with a change vs. the previous equal-length period (`n/a` when
   there is none, e.g. "All time") and a per-day sparkline
 - **Long sessions cost more per turn** — average cost per message by position in
@@ -108,6 +109,13 @@ Your at-a-glance landing page:
 - **Daily cost by model** — stacked bars plus a 7-day moving average
 - **Cost per message by effort**
 - An optional **chat panel** (see below), opened from the sidebar
+
+> **Token counts.** Overview (KPI card, daily chart tooltip), Sessions, Projects,
+> Daily, Compare (cards, token-type totals, day-picker labels), Efficiency and
+> Patterns (peak stats, heatmap totals) show a token count beside their dollar
+> totals. "Tokens" means input + output + cache write + cache read, so cache
+> reads — usually the bulk — are included. "Top sessions" lists (Overview data
+> and Compare) are cost-only for now: the backend rows carry no token fields.
 
 ### 🗒️ Sessions
 Two insight cards — a **Pareto curve** (how much of your spend comes from the

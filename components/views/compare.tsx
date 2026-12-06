@@ -90,7 +90,7 @@ type CompareState = ReturnType<typeof useCompareView>;
 function Comparison({ v, slotA, slotB }: { v: CompareState; slotA: SlotView; slotB: SlotView }) {
   return (
     <>
-      <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 md:grid-cols-5">
         {v.cards.map((c) => (
           <Card key={c.label}>
             <CardContent className="pt-5">

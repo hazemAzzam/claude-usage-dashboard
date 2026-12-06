@@ -3,21 +3,22 @@
 import { useMemo } from "react";
 import type { DayBucket, Summary } from "@/lib/usage";
 import { WEEKDAYS, weekdayOf, cacheShare, fmtCount, modelColor, modelPalette, num, shortDay, shortModel, tokens, usdExact } from "@/lib/format";
-import { safeDiv, shareOf, sum } from "@/lib/stats";
+import { safeDiv, shareOf, sum, totalTokens } from "@/lib/stats";
 import { useSortable } from "@/hooks/use-sortable";
 import { useExpandable } from "@/hooks/use-expandable";
 
-export type DailySortKey = "day" | "cost" | "messages" | "input" | "output" | "cacheCreate" | "cacheRead" | "perDollar";
+export type DailySortKey = "day" | "cost" | "messages" | "input" | "output" | "cacheCreate" | "cacheRead" | "tokens" | "perDollar";
 
 
 // All tokens (input + output + cache write + cache read) bought per $. Cache
 // reads dominate, which is the point: caching is what makes tokens cheap.
 export function tokensPerDollar(d: { input: number; output: number; cacheCreate: number; cacheRead: number; cost: number }): number {
-  return d.cost > 0 ? (d.input + d.output + d.cacheCreate + d.cacheRead) / d.cost : 0;
+  return d.cost > 0 ? totalTokens(d) / d.cost : 0;
 }
 
 function compareDaily(a: DayBucket, b: DayBucket, key: DailySortKey): number {
   if (key === "day") return a.day.localeCompare(b.day);
+  if (key === "tokens") return totalTokens(a) - totalTokens(b);
   if (key === "perDollar") return tokensPerDollar(a) - tokensPerDollar(b);
   return (a[key] as number) - (b[key] as number);
 }
@@ -29,6 +30,7 @@ export interface DailyModelPart {
   color: string;
   messages: number;
   messagesLabel: string;
+  tokensLabel: string;
   cost: number;
   costLabel: string;
   pctOfDay: number; // 0..100
@@ -40,6 +42,7 @@ export interface DailyRow {
   dow: string;
   barWidthPct: number; // this day's cost relative to the priciest day (0..100)
   parts: DailyModelPart[]; // per-model split, drives the stacked bar and the expanded rows
+  tokensLabel: string;
   cacheSharePct: number;
   cacheShareLabel: string;
   tokensPerDollar: number;
@@ -58,10 +61,12 @@ export function deriveDailyRows(rows: DayBucket[], maxCost: number, colorOf: (mo
       color: colorOf(m.model),
       messages: m.messages,
       messagesLabel: fmtCount(m.messages, "msg"),
+      tokensLabel: tokens(totalTokens(m)),
       cost: m.cost,
       costLabel: usdExact(m.cost),
       pctOfDay: shareOf(m.cost, d.cost) * 100,
     })),
+    tokensLabel: tokens(totalTokens(d)),
     cacheSharePct: cacheShare(d),
     cacheShareLabel: `${cacheShare(d).toFixed(0)}%`,
     tokensPerDollar: tokensPerDollar(d),
@@ -101,7 +106,7 @@ export function deriveDailyStats(s: Summary): DailyStat[] {
     {
       label: "Peak day",
       value: peak ? shortDay(peak.day) : "—",
-      sub: peak ? `${usdExact(peak.cost)} · ${WEEKDAYS[weekdayOf(peak.day)]}` : "no usage",
+      sub: peak ? `${usdExact(peak.cost)} · ${tokens(totalTokens(peak))} tokens · ${WEEKDAYS[weekdayOf(peak.day)]}` : "no usage",
     },
     {
       label: "Tokens per $",

@@ -64,7 +64,7 @@ export function Heatmap({ model }: { model: HeatmapModel }) {
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                 <div className="h-full rounded-full bg-primary/70" style={{ width: `${row.totalPct}%` }} />
               </div>
-              <span className="w-12 text-right text-[11px] font-mono tabular-nums text-muted-foreground">{row.totalLabel}</span>
+              <span title={row.totalTip} className="w-12 text-right text-[11px] font-mono tabular-nums text-muted-foreground">{row.totalLabel}</span>
             </div>
           </div>
         ))}

@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import type { Summary } from "@/lib/usage";
-import { WEEKDAYS, WEEKDAYS_LONG, usd, usdExact } from "@/lib/format";
-import { shareOf, sum } from "@/lib/stats";
+import { WEEKDAYS, WEEKDAYS_LONG, tokens, usd, usdExact } from "@/lib/format";
+import { shareOf, sum, totalTokens } from "@/lib/stats";
 
 // Monday-first reading order for the grid (heatmap is indexed 0 = Sunday).
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -40,13 +40,21 @@ export interface PatternStat {
 
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
-export function derivePatternStats(heatmap: number[][]): PatternStat[] {
+export function derivePatternStats(
+  heatmap: number[][],
+  byHour?: Summary["byHour"],
+  byWeekday?: Summary["byWeekday"],
+): PatternStat[] {
   const m = heatmapMarginals(heatmap);
   const active = m.colTotals.filter((c) => shareOf(c, m.total) > 0.01).length;
   const peakHourCost = m.colTotals[m.peakHour] ?? 0;
+  // " · 1.2M tokens" when the per-hour / per-weekday buckets are supplied.
+  const hourBucket = byHour?.find((b) => b.hour === m.peakHour);
+  const dayBucket = byWeekday?.find((b) => b.weekday === m.peakWeekday);
+  const tk = (b: { input: number; output: number; cacheCreate: number; cacheRead: number } | undefined) => (b ? ` · ${tokens(totalTokens(b))} tokens` : "");
   return [
-    { label: "Peak hour", value: `${hh(m.peakHour)}–${hh((m.peakHour + 1) % 24)}`, sub: `${usd(peakHourCost)} in range` },
-    { label: "Peak day", value: WEEKDAYS_LONG[m.peakWeekday], sub: `${usd(m.rowTotals[m.peakWeekday] ?? 0)} in range` },
+    { label: "Peak hour", value: `${hh(m.peakHour)}–${hh((m.peakHour + 1) % 24)}`, sub: `${usd(peakHourCost)}${tk(hourBucket)}, in range` },
+    { label: "Peak day", value: WEEKDAYS_LONG[m.peakWeekday], sub: `${usd(m.rowTotals[m.peakWeekday] ?? 0)}${tk(dayBucket)}, in range` },
     {
       label: "Busiest hour share",
       value: `${(shareOf(peakHourCost, m.total) * 100).toFixed(1)}%`,
@@ -68,6 +76,7 @@ export interface HeatRow {
   label: string;
   cells: HeatCell[];
   totalLabel: string;
+  totalTip: string; // title text: cost plus token count
   totalPct: number; // relative to the busiest weekday (0..100)
 }
 
@@ -92,20 +101,27 @@ export interface HeatmapModel {
   maxLabel: string; // legend upper bound
 }
 
-export function deriveHeatmapModel(heatmap: number[][]): HeatmapModel {
+export function deriveHeatmapModel(heatmap: number[][], byWeekday?: Summary["byWeekday"]): HeatmapModel {
   const m = heatmapMarginals(heatmap);
   const maxRow = Math.max(0, ...m.rowTotals);
   const maxCol = Math.max(0, ...m.colTotals);
   const hours = Array.from({ length: 24 }, (_, h) => hh(h));
+  // " · 1.2M tokens" per weekday (and summed for the footer) when token buckets are supplied.
+  const tokenSuffix = (n: number | undefined) => (n === undefined ? "" : ` · ${tokens(n)} tokens`);
+  const dayTokens = (wd: number) => {
+    const b = byWeekday?.find((x) => x.weekday === wd);
+    return b ? totalTokens(b) : undefined;
+  };
+  const allTokens = byWeekday ? sum(byWeekday.map(totalTokens)) : undefined;
   return {
     table: {
       head: ["Day", ...hours, "Total"],
       rows: ORDER.map((wd) => ({
         label: WEEKDAYS_LONG[wd],
         values: Array.from({ length: 24 }, (_, h) => usdExact(heatmap[wd]?.[h] ?? 0)),
-        total: usdExact(m.rowTotals[wd]),
+        total: `${usdExact(m.rowTotals[wd])}${tokenSuffix(dayTokens(wd))}`,
       })),
-      footer: { label: "All days", values: m.colTotals.map((c) => usdExact(c)), total: usdExact(m.total) },
+      footer: { label: "All days", values: m.colTotals.map((c) => usdExact(c)), total: `${usdExact(m.total)}${tokenSuffix(allTokens)}` },
     },
     rows: ORDER.map((wd) => ({
       weekday: wd,
@@ -119,6 +135,7 @@ export function deriveHeatmapModel(heatmap: number[][]): HeatmapModel {
         };
       }),
       totalLabel: usd(m.rowTotals[wd]),
+      totalTip: `${WEEKDAYS_LONG[wd]} · ${usdExact(m.rowTotals[wd])}${tokenSuffix(dayTokens(wd))}`,
       totalPct: shareOf(m.rowTotals[wd], maxRow) * 100,
     })),
     cols: m.colTotals.map((c, h) => ({ hour: h, tip: `${hh(h)} — ${usdExact(c)} total`, heightPct: shareOf(c, maxCol) * 100 })),
@@ -133,7 +150,7 @@ export function hasHeatmapData(heatmap: number[][]): boolean {
 }
 
 export function usePatternsView(data: Summary) {
-  const stats = useMemo(() => derivePatternStats(data.heatmap), [data.heatmap]);
-  const model = useMemo(() => deriveHeatmapModel(data.heatmap), [data.heatmap]);
+  const stats = useMemo(() => derivePatternStats(data.heatmap, data.byHour, data.byWeekday), [data.heatmap, data.byHour, data.byWeekday]);
+  const model = useMemo(() => deriveHeatmapModel(data.heatmap, data.byWeekday), [data.heatmap, data.byWeekday]);
   return { stats, model, hasData: hasHeatmapData(data.heatmap) };
 }

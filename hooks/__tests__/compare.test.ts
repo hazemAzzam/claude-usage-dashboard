@@ -126,17 +126,18 @@ describe("cards", () => {
     const A = mk("2026-09-29", 30, { messages: 300, sessions: 3 });
     const Bd = mk("2026-09-22", 20, { messages: 100, sessions: 4 });
     const c = compareCards(A, Bd);
-    expect(c.map((x) => x.label)).toEqual(["Cost", "Messages", "Avg turns / session", "Cost / message"]);
+    expect(c.map((x) => x.label)).toEqual(["Cost", "Tokens", "Messages", "Avg turns / session", "Cost / message"]);
     expect(c[0]).toMatchObject({ a: "$30.00", b: "$20.00", delta: "▲ 50.0%", tone: "warn" });
     expect(c[1].tone).toBe("neutral");
-    expect(c[2]).toMatchObject({ a: "100", b: "25" });
-    expect(c[3].tone).toBe("good"); // 0.10 vs 0.20
+    expect(c[2].tone).toBe("neutral");
+    expect(c[3]).toMatchObject({ a: "100", b: "25" });
+    expect(c[4].tone).toBe("good"); // 0.10 vs 0.20
     expect(compareCards(Bd, A)[0].tone).toBe("good");
   });
   it("averages over a zero denominator are unknown, not a 100% drop", () => {
     const c = compareCards(mk("a", 0), mk("b", 20, { messages: 100, sessions: 4 }));
-    expect(c[2]).toMatchObject({ a: "—", delta: "n/a", tone: "neutral" });
     expect(c[3]).toMatchObject({ a: "—", delta: "n/a", tone: "neutral" });
+    expect(c[4]).toMatchObject({ a: "—", delta: "n/a", tone: "neutral" });
     expect(c[0].delta).toBe("▼ 100.0%"); // real cost drop stays real
   });
   it("zero / empty days give n/a and no NaN", () => {
@@ -210,7 +211,7 @@ describe("screen-reader summaries", () => {
   });
   it("token rows carry a text summary", () => {
     const [a] = tokenTypeRows(mk("2026-09-29", 10, { tokenCost: { input: 1, output: 2, cacheWrite: 3, cacheRead: 4 } }), mk("", 0));
-    expect(a.summary).toContain("A, Sep 29, total $10.00");
+    expect(a.summary).toContain("A, Sep 29, total $10.00 · 0 tokens");
     expect(a.summary).toContain("Cache read · $4.00 (40%)");
   });
 });

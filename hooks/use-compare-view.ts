@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import type { DayBucket, Summary } from "@/lib/usage";
 import { daySpan, zeroDay } from "@/lib/derive";
-import { WEEKDAYS_LONG, addDays, fmtCount, fmtDelta, fmtMultiple, modelColor, modelPalette, num, shortDay, shortModel, usdExact, usdFine, weekdayOf } from "@/lib/format";
-import { fillDays, pctDelta, shareOf, sum } from "@/lib/stats";
+import { WEEKDAYS_LONG, addDays, fmtCount, fmtDelta, fmtMultiple, modelColor, modelPalette, num, shortDay, shortModel, tokens, usdExact, usdFine, weekdayOf } from "@/lib/format";
+import { fillDays, pctDelta, shareOf, sum, totalTokens } from "@/lib/stats";
 
 export type Slot = "A" | "B";
 export type QuickKind = "prev" | "week" | "extremes";
@@ -130,7 +130,7 @@ export function dayStrip(days: DayBucket[], a: string | null, b: string | null):
     heightPct: shareOf(d.cost, max) * 100,
     isA: d.day === a,
     isB: d.day === b,
-    aria: `${shortDay(d.day)}, ${weekdayName(d.day)} · ${usdExact(d.cost)}${d.day === a && d.day === b ? ", selected as A and B" : d.day === a ? ", selected as A" : d.day === b ? ", selected as B" : ""}`,
+    aria: `${shortDay(d.day)}, ${weekdayName(d.day)} · ${usdExact(d.cost)} · ${tokens(totalTokens(d))} tokens${d.day === a && d.day === b ? ", selected as A and B" : d.day === a ? ", selected as A" : d.day === b ? ", selected as B" : ""}`,
   }));
 }
 
@@ -170,6 +170,7 @@ export function compareCards(A: DayBucket, B: DayBucket): CompareCard[] {
   };
   return [
     card("Cost", A.cost, B.cost, usdExact, true),
+    card("Tokens", totalTokens(A), totalTokens(B), tokens, false),
     card("Messages", A.messages, B.messages, num, false),
     card("Avg turns / session", turnsPerSession(A), turnsPerSession(B), (n) => n.toFixed(0), false),
     card("Cost / message", costPerMsg(A), costPerMsg(B), usdFine, true),
@@ -269,12 +270,13 @@ export function tokenTypeRows(A: DayBucket, B: DayBucket): TokenTypeRow[] {
     return {
       slot,
       dayLabel: dayName(d, slot),
-      totalLabel: usdExact(d.cost),
+      totalLabel: `${usdExact(d.cost)} · ${tokens(totalTokens(d))} tokens`,
       summary: "",
       parts: TOKEN_TYPES.map((k) => {
         const cost = t?.[k.key] ?? 0;
         const sharePct = shareOf(cost, total) * 100;
-        return { key: k.key, label: k.label, color: k.color, sharePct, tip: `${k.label} · ${usdExact(cost)} (${Math.round(sharePct)}%)` };
+        const count = d[k.key === "cacheWrite" ? "cacheCreate" : k.key];
+        return { key: k.key, label: k.label, color: k.color, sharePct, tip: `${k.label} · ${usdExact(cost)} (${Math.round(sharePct)}%) · ${tokens(count)} tokens` };
       }),
     };
   };

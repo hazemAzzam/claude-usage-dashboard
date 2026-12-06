@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cumulative, fillDays, linearProjection, median, movingAverage, pctDelta, shareOf } from "../stats";
+import { cumulative, fillDays, linearProjection, median, movingAverage, pctDelta, shareOf, totalTokens } from "../stats";
 
 describe("pctDelta", () => {
   it("computes relative change", () => {
@@ -92,5 +92,12 @@ describe("fillDays", () => {
   it("drops rows outside the span and returns [] for an inverted span", () => {
     expect(fillDays([{ day: "2026-08-01", v: 9 }], "2026-09-01", "2026-09-02", make).map((r) => r.v)).toEqual([0, 0]);
     expect(fillDays([], "2026-09-05", "2026-09-01", make)).toEqual([]);
+  });
+});
+
+describe("totalTokens", () => {
+  it("sums input, output, cache write and cache read", () => {
+    expect(totalTokens({ input: 1, output: 2, cacheCreate: 3, cacheRead: 4 })).toBe(10);
+    expect(totalTokens({ input: 0, output: 0, cacheCreate: 0, cacheRead: 0 })).toBe(0);
   });
 });

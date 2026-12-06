@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Empty, shortModel, SortHeader } from "@/components/stats";
 import { ModelLegend, ParetoCurve, SessionScatter } from "@/components/charts";
 import { shortSessionId } from "@/lib/derive";
-import { extraModelsLabel, useSessionsView } from "@/hooks/use-sessions-view";
+import { extraModelsLabel, sessionTokensLabel, sessionTokensTitle, useSessionsView } from "@/hooks/use-sessions-view";
 
 export function SessionsView({ data }: { data: Summary }) {
   const {
@@ -114,6 +114,7 @@ export function SessionsView({ data }: { data: Summary }) {
                     <SortHeader label="Input" active={sortKey === "input"} dir={dir} onClick={() => toggleSort("input")} alignRight />
                     <SortHeader label="Output" active={sortKey === "output"} dir={dir} onClick={() => toggleSort("output")} alignRight />
                     <SortHeader label="Cache rd" active={sortKey === "cacheRead"} dir={dir} onClick={() => toggleSort("cacheRead")} alignRight />
+                    <SortHeader label="Tokens" active={sortKey === "tokens"} dir={dir} onClick={() => toggleSort("tokens")} alignRight />
                     <SortHeader label="Cost" active={sortKey === "cost"} dir={dir} onClick={() => toggleSort("cost")} alignRight />
                   </TableRow>
                 </TableHeader>
@@ -174,6 +175,9 @@ function Row({ s, open, onToggle }: { s: SessionRow; open: boolean; onToggle: ()
         <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{tokens(s.input)}</TableCell>
         <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{tokens(s.output)}</TableCell>
         <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{tokens(s.cacheRead)}</TableCell>
+        <TableCell className="text-right font-mono tabular-nums text-muted-foreground" title={sessionTokensTitle(s)}>
+          {sessionTokensLabel(s)}
+        </TableCell>
         <TableCell className="text-right font-medium font-mono tabular-nums">{usdExact(s.cost)}</TableCell>
       </TableRow>
       {open &&
@@ -192,6 +196,9 @@ function Row({ s, open, onToggle }: { s: SessionRow; open: boolean; onToggle: ()
             <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{tokens(m.input)}</TableCell>
             <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{tokens(m.output)}</TableCell>
             <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{tokens(m.cacheRead)}</TableCell>
+            <TableCell className="text-right font-mono tabular-nums text-muted-foreground" title={sessionTokensTitle(m)}>
+              {sessionTokensLabel(m)}
+            </TableCell>
             <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{usdExact(m.cost)}</TableCell>
           </TableRow>
         ))}

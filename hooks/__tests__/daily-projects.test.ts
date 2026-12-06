@@ -60,7 +60,7 @@ describe("daily", () => {
     expect(st[0].value).toBe("2 / 29");
     expect(st[1].value).toBe("$70.00");
     expect(st[2].value).toBe("Sep 29");
-    expect(st[2].sub).toBe("$100.00 · Tue");
+    expect(st[2].sub).toBe("$100.00 · 0 tokens · Tue");
     expect(st[3].value).toBe("11"); // (100 + 1400) tokens / $140
   });
 });
@@ -105,7 +105,7 @@ describe("projects", () => {
     const sessions = [1, 2, 3].map((n) => ({ session: `session-${n}xxxxxxxx`, project: "Alpha", day: "2026-09-01", lastTs: n, model: "claude-opus-4-8", messages: n, input: 0, output: 0, cacheCreate: 0, cacheRead: 0, cost: n }) as unknown as SessionRow);
     const d = deriveProjectDetail(proj("Alpha", 100, 3), 400, [...sessions, { ...sessions[0], project: "other", session: "zzz" }], null);
     expect(d.shareLabel).toBe("25.0% of total cost");
-    expect(d.stats.map((s) => s.value)).toEqual(["$100.00", "3", "40", "$33.3333"]);
+    expect(d.stats.map((s) => s.value)).toEqual(["$100.00", "3", "40", "$33.3333", "0"]);
     expect(d.legend.map((l) => l.label)).toEqual(["opus-4-8", "haiku-4-5"]);
     expect(d.days[0]).toMatchObject({ day: "2026-09-01", "claude-opus-4-8": 50, "claude-haiku-4-5": 0 });
     expect(d.days[1]["claude-haiku-4-5"]).toBe(20);
@@ -113,6 +113,8 @@ describe("projects", () => {
     expect(d.sessions.map((s) => s.messages)).toEqual([3, 2, 1]); // most recent first, other project excluded
     expect(d.sessions[0].id).toBe("session-");
     expect(d.sessionsTitle).toBe("Latest sessions (3)");
+    expect(d.sessions[0].tokensLabel).toBe("0");
+    expect(d.byModel[0].tokensLabel).toBe("0");
   });
 
   it("fills idle days in the chart across the span", () => {
