@@ -2,19 +2,20 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import type { SessionRow, Summary } from "@/lib/usage";
-import { fmtCount, fmtShare, modelColor, modelPalette, shortModel, num, usdExact } from "@/lib/format";
-import { cumulative, median, shareOf } from "@/lib/stats";
+import { fmtCount, fmtShare, modelColor, modelPalette, shortModel, num, tokenBreakdown, tokens, usdExact } from "@/lib/format";
+import { cumulative, median, shareOf, totalTokens } from "@/lib/stats";
 import { useSortable } from "@/hooks/use-sortable";
 import { useExpandable } from "@/hooks/use-expandable";
 
-export type SessionSortKey = "project" | "day" | "model" | "cost" | "messages" | "input" | "output" | "cacheRead";
+export type SessionSortKey = "project" | "day" | "model" | "cost" | "tokens" | "messages" | "input" | "output" | "cacheRead";
 
-const NUMERIC: Set<SessionSortKey> = new Set(["cost", "messages", "input", "output", "cacheRead"]);
+const NUMERIC: Set<SessionSortKey> = new Set(["cost", "tokens", "messages", "input", "output", "cacheRead"]);
 
 function compareSessions(a: SessionRow, b: SessionRow, key: SessionSortKey): number {
   if (key === "project") return a.project.localeCompare(b.project);
   if (key === "day") return a.day.localeCompare(b.day);
   if (key === "model") return a.model.localeCompare(b.model);
+  if (key === "tokens") return totalTokens(a) - totalTokens(b);
   return (a[key] as number) - (b[key] as number);
 }
 
@@ -159,6 +160,18 @@ export function deriveScatter(sessions: SessionRow[], colorOf: (model: string) =
     x: logAxis(usable.map((s) => s.messages)),
     y: logAxis(usable.map((s) => s.cost)),
   };
+}
+
+type TokenParts = { input: number; output: number; cacheCreate: number; cacheRead: number };
+
+/** "1.2M" — all tokens of a session (or one of its model rows). */
+export function sessionTokensLabel(t: TokenParts): string {
+  return tokens(totalTokens(t));
+}
+
+/** Title/tooltip text with the 4-way split. */
+export function sessionTokensTitle(t: TokenParts): string {
+  return tokenBreakdown(t);
 }
 
 /** "+2" for a session that used 3 models, "" for a single-model session. */

@@ -38,7 +38,9 @@ export function ProjectsView({ data }: { data: Summary }) {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-medium">{p.project}</span>
-                      <span className="shrink-0 text-xs font-mono tabular-nums text-muted-foreground">{p.costLabel}</span>
+                      <span className="shrink-0 text-xs font-mono tabular-nums text-muted-foreground">
+                        {p.summaryLabel}
+                      </span>
                     </div>
                     <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-muted">
                       <div className="h-full rounded-full bg-primary/70" style={{ width: `${p.widthPct}%` }} />
@@ -61,7 +63,7 @@ export function ProjectsView({ data }: { data: Summary }) {
             <span className="font-mono text-sm tabular-nums text-muted-foreground">{detail.shareLabel}</span>
           </div>
 
-          <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <section className="grid grid-cols-2 gap-4 md:grid-cols-5">
             {detail.stats.map((s) => (
               <MiniStat key={s.label} label={s.label} value={s.value} />
             ))}
@@ -93,6 +95,7 @@ export function ProjectsView({ data }: { data: Summary }) {
                     <TableRow>
                       <TableHead>Model</TableHead>
                       <TableHead className="text-right">Msgs</TableHead>
+                      <TableHead className="text-right">Tokens</TableHead>
                       <TableHead className="text-right">Cost</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -109,6 +112,7 @@ export function ProjectsView({ data }: { data: Summary }) {
                           </div>
                         </TableCell>
                         <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{num(m.messages)}</TableCell>
+                        <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{m.tokensLabel}</TableCell>
                         <TableCell className="text-right font-mono tabular-nums">{m.costLabel}</TableCell>
                       </TableRow>
                     ))}
@@ -132,6 +136,7 @@ export function ProjectsView({ data }: { data: Summary }) {
                       <TableHead>Day</TableHead>
                       <TableHead>Model</TableHead>
                       <TableHead className="text-right">Msgs</TableHead>
+                      <TableHead className="text-right">Tokens</TableHead>
                       <TableHead className="text-right">Cost</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -147,6 +152,7 @@ export function ProjectsView({ data }: { data: Summary }) {
                           </span>
                         </TableCell>
                         <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{num(s.messages)}</TableCell>
+                        <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{s.tokensLabel}</TableCell>
                         <TableCell className="text-right font-mono tabular-nums">{s.costLabel}</TableCell>
                       </TableRow>
                     ))}

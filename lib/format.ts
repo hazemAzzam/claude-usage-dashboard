@@ -27,6 +27,11 @@ export function tokens(n: number): string {
   return `${n}`;
 }
 
+/** "in 1.2M · out 345k · cache wr 3.1M · cache rd 120M" — the 4-way token split. */
+export function tokenBreakdown(t: { input: number; output: number; cacheCreate: number; cacheRead: number }): string {
+  return `in ${tokens(t.input)} · out ${tokens(t.output)} · cache wr ${tokens(t.cacheCreate)} · cache rd ${tokens(t.cacheRead)}`;
+}
+
 export function num(n: number): string {
   return n.toLocaleString("en-US");
 }

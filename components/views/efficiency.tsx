@@ -38,6 +38,7 @@ export function EfficiencyView({ data }: { data: Summary }) {
                   <TableHead className="text-right">Cache share</TableHead>
                   <TableHead className="text-right">Output / $</TableHead>
                   <TableHead className="text-right">Cost / msg</TableHead>
+                  <TableHead className="text-right">Tokens</TableHead>
                   <TableHead className="text-right">Cost</TableHead>
                 </TableRow>
               </TableHeader>
@@ -111,6 +112,7 @@ function MetricCells({ m, muted }: { m: EfficiencyMetrics; muted?: boolean }) {
       <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{m.cacheShareLabel}</TableCell>
       <TableCell className={`text-right font-mono tabular-nums ${tone}`}>{m.perDollarLabel}</TableCell>
       <TableCell className={`text-right font-mono tabular-nums ${tone}`}>{m.costPerMsgLabel}</TableCell>
+      <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{m.tokensLabel}</TableCell>
       <TableCell className={`text-right font-mono tabular-nums ${muted ? "text-muted-foreground" : "font-medium"}`}>{m.costLabel}</TableCell>
     </>
   );

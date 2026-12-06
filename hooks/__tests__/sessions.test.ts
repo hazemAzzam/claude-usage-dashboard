@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { modelColor } from "../../lib/format";
 import type { SessionRow } from "../../lib/usage";
 import { shortSessionId } from "../../lib/derive";
-import { derivePareto, deriveScatter, extraModelsLabel, lengthBin, logAxis, sessionCountLabel } from "../use-sessions-view";
+import { derivePareto, deriveScatter, extraModelsLabel, lengthBin, logAxis, sessionCountLabel, sessionTokensLabel, sessionTokensTitle } from "../use-sessions-view";
 
 const sess = (id: string, cost: number, messages: number, model = "claude-opus-4-8"): SessionRow =>
   ({ session: id, project: "p", day: "2026-09-01", firstTs: 0, lastTs: 0, model, models: [model], modelBreakdown: [], cost, messages, input: 0, output: 0, cacheCreate: 0, cacheRead: 0 }) as SessionRow;
@@ -121,5 +121,13 @@ describe("small labels", () => {
   it("sessionCountLabel", () => {
     expect(sessionCountLabel(412, 412)).toBe("412 sessions");
     expect(sessionCountLabel(37, 412)).toBe("37 of 412 sessions");
+  });
+});
+
+describe("session tokens", () => {
+  const t = { input: 1_000, output: 500, cacheCreate: 1_500, cacheRead: 7_000 };
+  it("labels the 4-way total and its breakdown", () => {
+    expect(sessionTokensLabel(t)).toBe("10.0k");
+    expect(sessionTokensTitle(t)).toBe("in 1.0k · out 500 · cache wr 1.5k · cache rd 7.0k");
   });
 });

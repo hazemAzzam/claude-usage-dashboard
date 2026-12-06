@@ -11,9 +11,15 @@ updated via a persistent cache (in-memory hot copy TTL 5s; see "Parse cache").
 - **`lib/effort.ts`** and **`lib/pricing.ts`** are pure, single sources of truth
   — no `node:*` imports, safe to import from client components. `lib/effort.ts`
   owns the `Effort` type/order/labels; `lib/pricing.ts` owns per-model $/1M rates.
-- **`lib/stats.ts`** — client-safe pure numeric helpers (`pctDelta`,
+- **`lib/stats.ts`** — client-safe pure numeric helpers (`pctDelta`, `totalTokens`,
   `movingAverage`, `cumulative`, `median`, `shareOf`, `linearProjection`,
   `fillDays`, ...); views/hooks use these rather than inline arithmetic.
+- **Token counts.** Next to the dollar totals of the Overview, Sessions,
+  Projects, Daily, Compare, Efficiency and Patterns views (top-sessions lists
+  stay cost-only: `DaySession` / `Summary.topSessions` carry no token fields). "Tokens" = input + output + cache write + cache read, always computed by
+  `totalTokens` (`lib/stats.ts`); the 4-way split string comes from
+  `tokenBreakdown` (`lib/format.ts`, via `tokens()`), used for KPI sub-lines and
+  `title` attributes. Hooks build the labels; `.tsx` files only render them.
 - **`lib/derive.ts`** — client-safe pure derivations shared by more than one
   view hook or by chart prop types: `deriveEffortCostPerMsg`, `daySpan` (the
   day range every per-day series is densified over), `zeroDay`,
@@ -141,12 +147,14 @@ filters live in memory only.
   duplicated across the Sessions/Daily/Efficiency views.
 - **`hooks/use-overview-view.ts`** — the Overview's derivations, each an
   exported pure function (unit-tested in `hooks/__tests__/`) that
-  `useOverviewView(summary, planPrice)` memoises: `deriveKpis` (value, delta vs
-  `Summary.previous`, tone, per-day spark), `deriveTurnCost` (cost/message per
+  `useOverviewView(summary, planPrice)` memoises: `deriveKpis` (five KPIs — cost, tokens, sessions, cost/message, saved —
+  each with value, delta vs `Summary.previous`, tone, per-day spark; the Tokens
+  sub-line is the 4-way split), `deriveTurnCost` (cost/message per
   `turnBuckets` bucket + the turns-151+ multiple/share and callout string),
   `derivePlanValue` (cumulative month line, plan reference, paid-off day,
   `linearProjection` to month end, hidden until 3 days have elapsed; "today" is `Summary.generatedAt`, not a
-  render-time clock), `deriveDailyByModel` (+7-day moving average) and
+  render-time clock), `deriveDailyByModel` (+7-day moving average; each row carries a
+  `tooltipLabel` ("Sep 3 · 1.2M tokens") that `DailyStackedCost` shows as its tooltip title, as do project day rows) and
   `deriveEffortCostPerMsg` (also feeds the Efficiency KPIs/note). Delta colour
   semantics live in `deltaTone` (cost up = warn, savings up = good); the arrow
   is part of the label text so direction never depends on colour alone.

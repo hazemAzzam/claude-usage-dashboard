@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { EffortBucket, ModelBucket, Summary } from "@/lib/usage";
 import { EFFORT_LABEL, EFFORT_ORDER, type Effort } from "@/lib/effort";
 import { cacheShare, dayKeyOf, modelPalette, shortDay, shortModel, tokens, usdExact, usdFine, num, fmtDelta } from "@/lib/format";
-import { pctDelta, safeDiv } from "@/lib/stats";
+import { pctDelta, safeDiv, totalTokens } from "@/lib/stats";
 import { useExpandable } from "@/hooks/use-expandable";
 import { deriveEffortCostPerMsg } from "@/lib/derive";
 
@@ -75,6 +75,8 @@ export function deriveEfficiencyKpis(s: Summary): ActionKpi[] {
 // ---- per-model table (expandable by effort) ----
 export interface EfficiencyMetrics {
   messages: number;
+  tokens: number;
+  tokensLabel: string;
   cost: number;
   costLabel: string;
   costPerMsg: number;
@@ -99,6 +101,8 @@ function metricsOf(b: ModelBucket | EffortBucket): EfficiencyMetrics {
   const perDollar = outputPerDollar(b.cost, b.output);
   return {
     messages: b.messages,
+    tokens: totalTokens(b),
+    tokensLabel: tokens(totalTokens(b)),
     cost: b.cost,
     costLabel: usdExact(b.cost),
     costPerMsg,

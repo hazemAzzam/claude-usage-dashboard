@@ -133,7 +133,7 @@ export function DailyStackedCost({ rows, models, showAverage = false, label }: {
       <ComposedChart data={rows} margin={{ top: 8, right: 8, left: -4, bottom: 0 }}>
         <XAxis dataKey="day" tickFormatter={shortDay} tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} className={GRID_TEXT} />
         <YAxis tickFormatter={fmtUSDShort} tickLine={false} axisLine={false} width={52} className={GRID_TEXT} />
-        <ChartTooltip content={<ChartTooltipContent labelFormatter={(l) => shortDay(String(l))} formatter={(v) => usdExact(Number(v))} />} />
+        <ChartTooltip content={<ChartTooltipContent labelFormatter={(l, payload) => payload?.[0]?.payload?.tooltipLabel ?? shortDay(String(l))} formatter={(v) => usdExact(Number(v))} />} />
         {models.map((m) => (
           <Bar key={m.model} dataKey={m.model} stackId="cost" fill={m.color} isAnimationActive={false} />
         ))}

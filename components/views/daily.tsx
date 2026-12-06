@@ -40,6 +40,7 @@ export function DailyView({ data }: { data: Summary }) {
                   <SortHeader label="Output" active={sortKey === "output"} dir={dir} onClick={() => toggleSort("output")} alignRight />
                   <SortHeader label="Cache wr" active={sortKey === "cacheCreate"} dir={dir} onClick={() => toggleSort("cacheCreate")} alignRight />
                   <SortHeader label="Cache rd" active={sortKey === "cacheRead"} dir={dir} onClick={() => toggleSort("cacheRead")} alignRight />
+                  <SortHeader label="Tokens" active={sortKey === "tokens"} dir={dir} onClick={() => toggleSort("tokens")} alignRight />
                   <SortHeader label="Tokens / $" active={sortKey === "perDollar"} dir={dir} onClick={() => toggleSort("perDollar")} alignRight />
                   <SortHeader label="Cost" active={sortKey === "cost"} dir={dir} onClick={() => toggleSort("cost")} alignRight />
                 </TableRow>
@@ -99,6 +100,7 @@ function DayRow({ r, open, onToggle }: { r: DailyRow; open: boolean; onToggle: (
         <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
           {tokens(d.cacheRead)} <span className="text-[11px] opacity-60">{r.cacheShareLabel}</span>
         </TableCell>
+        <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{r.tokensLabel}</TableCell>
         <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{r.tokensPerDollarLabel}</TableCell>
         <TableCell className="text-right font-medium font-mono tabular-nums">{usdExact(d.cost)}</TableCell>
       </TableRow>
@@ -118,7 +120,9 @@ function DayRow({ r, open, onToggle }: { r: DailyRow; open: boolean; onToggle: (
               </div>
             </TableCell>
             <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{p.messagesLabel}</TableCell>
-            <TableCell colSpan={5} />
+            <TableCell colSpan={4} />
+            <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{p.tokensLabel}</TableCell>
+            <TableCell />
             <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{p.costLabel}</TableCell>
           </TableRow>
         ))}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Summary } from "../../lib/usage";
 import { derivePatternStats, deriveHeatmapModel, hasHeatmapData, heatmapMarginals } from "../use-patterns-view";
 
 // heatmap[weekday 0..6][hour 0..23]
@@ -44,6 +45,17 @@ describe("derivePatternStats", () => {
     expect(s[1].value).toBe("Monday");
     expect(s[2].value).toBe("69.7%"); // 70 / 100.5
     expect(s[3].value).toBe("2 / 24"); // the 09:00 cell is under 1% of cost
+  });
+});
+
+describe("derivePatternStats with token buckets", () => {
+  it("adds token counts to the peak hour and peak day subs", () => {
+    const z = { cost: 0, input: 0, output: 0, cacheCreate: 0, cacheRead: 0, messages: 0, saved: 0 };
+    const byHour = [{ hour: 14, ...z, input: 1_000_000, cacheRead: 200_000 }] as Summary["byHour"];
+    const byWeekday = [{ weekday: 1, ...z, output: 5_000 }] as Summary["byWeekday"];
+    const s = derivePatternStats(G, byHour, byWeekday);
+    expect(s[0].sub).toBe("$70.00 · 1.20M tokens, in range");
+    expect(s[1].sub).toBe("$80.00 · 5.0k tokens, in range");
   });
 });
 

@@ -50,42 +50,45 @@ describe("deltaTone", () => {
 
 describe("deriveKpis", () => {
   const s = summary({
-    totals: { ...B, cost: 150, messages: 100, sessions: 6 },
+    totals: { ...B, cost: 150, messages: 100, sessions: 6, input: 1_000_000, output: 200_000, cacheCreate: 300_000, cacheRead: 2_000_000 },
     cacheNetSaved: 40,
     byDay: [
-      { day: "2026-09-01", ...bucket({ cost: 100, messages: 50, saved: 10 }), sessions: 3 },
+      { day: "2026-09-01", ...bucket({ cost: 100, messages: 50, saved: 10, input: 100, output: 20, cacheCreate: 30, cacheRead: 50 }), sessions: 3 },
       { day: "2026-09-02", ...bucket({ cost: 50, messages: 50, saved: 5 }), sessions: 3 },
     ] as Summary["byDay"],
     previous: {
       from: 0,
       to: 0,
-      totals: { ...B, cost: 100, messages: 100, sessions: 4 },
+      totals: { ...B, cost: 100, messages: 100, sessions: 4, input: 1_750_000 },
       cacheNetSaved: 50,
       partial: false,
       byDay: [],
     },
   });
 
-  it("returns the four KPIs with deltas vs the previous window", () => {
+  it("returns the five KPIs with deltas vs the previous window", () => {
     const k = deriveKpis(s);
-    expect(k.map((x) => x.key)).toEqual(["cost", "sessions", "costPerMsg", "saved"]);
+    expect(k.map((x) => x.key)).toEqual(["cost", "tokens", "sessions", "costPerMsg", "saved"]);
     expect(k[0].delta).toBeCloseTo(0.5);
     expect(k[0].deltaLabel).toBe("▲ 50.0%");
     expect(k[0].tone).toBe("warn");
-    expect(k[1].delta).toBeCloseTo(0.5);
-    expect(k[1].tone).toBe("neutral");
-    expect(k[2].delta).toBeCloseTo(0.5); // 1.5 vs 1.0 per message
-    expect(k[3].delta).toBeCloseTo(-0.2);
-    expect(k[3].deltaLabel).toBe("▼ 20.0%");
-    expect(k[3].tone).toBe("warn"); // savings fell
+    expect(k[1]).toMatchObject({ value: "3.50M", tone: "neutral", sub: "in 1.00M · out 200.0k · cache wr 300.0k · cache rd 2.00M" });
+    expect(k[1].delta).toBeCloseTo(1); // 3.5M vs 1.75M
+    expect(k[2].delta).toBeCloseTo(0.5);
+    expect(k[2].tone).toBe("neutral");
+    expect(k[3].delta).toBeCloseTo(0.5); // 1.5 vs 1.0 per message
+    expect(k[4].delta).toBeCloseTo(-0.2);
+    expect(k[4].deltaLabel).toBe("▼ 20.0%");
+    expect(k[4].tone).toBe("warn"); // savings fell
   });
 
   it("builds one spark point per active day", () => {
     const k = deriveKpis(s);
     expect(k[0].spark.map((p) => p.v)).toEqual([100, 50]);
-    expect(k[1].spark.map((p) => p.v)).toEqual([3, 3]);
-    expect(k[2].spark.map((p) => p.v)).toEqual([2, 1]);
-    expect(k[3].spark.map((p) => p.v)).toEqual([10, 5]);
+    expect(k[1].spark.map((p) => p.v)).toEqual([200, 200]);
+    expect(k[2].spark.map((p) => p.v)).toEqual([3, 3]);
+    expect(k[3].spark.map((p) => p.v)).toEqual([2, 1]);
+    expect(k[4].spark.map((p) => p.v)).toEqual([10, 5]);
   });
 
   it("fills idle days with zero in the sparklines (bounded range, up to today)", () => {

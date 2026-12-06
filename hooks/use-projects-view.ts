@@ -2,14 +2,16 @@
 
 import { useMemo, useState } from "react";
 import type { ProjectRow, SessionRow, Summary } from "@/lib/usage";
-import { fmtShare, modelColor, modelPalette, fmtCount, num, shortModel, usdExact, usdFine } from "@/lib/format";
-import { fillDays, safeDiv, shareOf } from "@/lib/stats";
+import { fmtShare, modelColor, modelPalette, fmtCount, num, shortDay, shortModel, tokens, usdExact, usdFine } from "@/lib/format";
+import { fillDays, safeDiv, shareOf, totalTokens } from "@/lib/stats";
 import { daySpan, shortSessionId, type DailyByModelRow, type DailyModelLegend } from "@/lib/derive";
 
 // ---- master list ----
 export interface ProjectListItem {
   project: string;
   costLabel: string;
+  tokensLabel: string;
+  summaryLabel: string; // "$12.00 · 3.4M tokens"
   widthPct: number; // cost relative to the priciest project (0..100)
   sessionsLabel: string;
 }
@@ -28,6 +30,8 @@ export function deriveProjectList(projects: ProjectRow[], maxCost: number): Proj
   return projects.map((p) => ({
     project: p.project,
     costLabel: usdExact(p.cost),
+    tokensLabel: tokens(totalTokens(p)),
+    summaryLabel: `${usdExact(p.cost)} · ${tokens(totalTokens(p))} tokens`,
     widthPct: shareOf(p.cost, maxCost) * 100,
     sessionsLabel: fmtCount(p.sessions, "session"),
   }));
@@ -40,13 +44,13 @@ export interface ProjectDetail {
   stats: Array<{ label: string; value: string }>;
   legend: DailyModelLegend[];
   days: DailyByModelRow[]; // one row per active day, one numeric key per model
-  byModel: Array<{ model: string; label: string; color: string; messages: number; costLabel: string; widthPct: number }>;
+  byModel: Array<{ model: string; label: string; color: string; messages: number; tokensLabel: string; costLabel: string; widthPct: number }>;
   sessionsTitle: string;
-  sessions: Array<{ session: string; id: string; day: string; label: string; color: string; messages: number; costLabel: string }>;
+  sessions: Array<{ session: string; id: string; day: string; label: string; color: string; messages: number; tokensLabel: string; costLabel: string }>;
 }
 
-function modelRow(day: string, legend: DailyModelLegend[], models: Array<{ model: string; cost: number }>): DailyByModelRow {
-  const row: DailyByModelRow = { day };
+function modelRow(day: string, legend: DailyModelLegend[], models: Array<{ model: string; cost: number }>, tokensLabel = "0"): DailyByModelRow {
+  const row: DailyByModelRow = { day, tooltipLabel: `${shortDay(day)} · ${tokensLabel} tokens` };
   for (const m of legend) row[m.model] = models.find((x) => x.model === m.model)?.cost ?? 0;
   return row;
 }
@@ -73,10 +77,11 @@ export function deriveProjectDetail(
       { label: "Sessions", value: num(p.sessions) },
       { label: "Messages", value: num(p.messages) },
       { label: "Avg / session", value: usdFine(safeDiv(p.cost, p.sessions)) },
+      { label: "Tokens", value: tokens(totalTokens(p)) },
     ],
     legend,
     days: (() => {
-      const rows = p.byDay.map((d) => modelRow(d.day, legend, d.models));
+      const rows = p.byDay.map((d) => modelRow(d.day, legend, d.models, tokens(totalTokens(d))));
       // Idle days as $0 so the chart's time axis is continuous.
       return span ? fillDays(rows, span.from, span.to, (day) => modelRow(day, legend, [])) : rows;
     })(),
@@ -85,6 +90,7 @@ export function deriveProjectDetail(
       label: shortModel(m.model),
       color: colorOf(m.model),
       messages: m.messages,
+      tokensLabel: tokens(totalTokens(m)),
       costLabel: usdExact(m.cost),
       widthPct: shareOf(m.cost, top) * 100,
     })),
@@ -96,6 +102,7 @@ export function deriveProjectDetail(
       label: shortModel(s.model),
       color: colorOf(s.model),
       messages: s.messages,
+      tokensLabel: tokens(totalTokens(s)),
       costLabel: usdExact(s.cost),
     })),
   };

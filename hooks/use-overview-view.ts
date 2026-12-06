@@ -12,11 +12,13 @@ import {
   num,
   shortDay,
   shortModel,
+  tokenBreakdown,
+  tokens,
   usd,
   usdExact,
   usdFine,
 } from "@/lib/format";
-import { cumulative, fillDays, linearProjection, movingAverage, pctDelta, safeDiv, shareOf, sum, toSeries } from "@/lib/stats";
+import { cumulative, fillDays, linearProjection, movingAverage, pctDelta, safeDiv, shareOf, sum, toSeries, totalTokens } from "@/lib/stats";
 import { daySpan, deriveEffortCostPerMsg, zeroDay, type DailyByModelRow, type DailyModelLegend } from "@/lib/derive";
 import type { PlanPrice } from "@/hooks/use-plan-price";
 
@@ -27,7 +29,7 @@ import type { PlanPrice } from "@/hooks/use-plan-price";
 export type DeltaTone = "good" | "warn" | "neutral";
 
 export interface Kpi {
-  key: "cost" | "sessions" | "costPerMsg" | "saved";
+  key: "cost" | "tokens" | "sessions" | "costPerMsg" | "saved";
   label: string;
   value: string; // display string
   delta: number | null; // relative change vs the previous window; null = no baseline
@@ -71,6 +73,8 @@ export function deriveKpis(s: Summary): Kpi[] {
   return [
     mk("cost", "Total cost", usdExact(t.cost), t.cost, prev ? prev.totals.cost : null, false,
       days.map((d) => d.cost), "API-equivalent"),
+    mk("tokens", "Tokens", tokens(totalTokens(t)), totalTokens(t), prev ? totalTokens(prev.totals) : null, null,
+      days.map(totalTokens), tokenBreakdown(t)),
     mk("sessions", "Sessions", num(t.sessions), t.sessions, prev ? prev.totals.sessions : null, null,
       days.map((d) => d.sessions ?? 0), `${num(t.messages)} assistant messages`),
     mk("costPerMsg", "Cost per message", usdFine(cpm), cpm, prevCpm, false,
@@ -234,7 +238,9 @@ export function deriveDailyByModel(s: Summary): DailyByModel {
     : s.byDayModel;
   const totals = dense.map((r) => sum(models.map((m) => Number(r[m.model]) || 0)));
   const ma = movingAverage(totals, 7);
-  const rows = dense.map((r, i) => ({ ...r, total: totals[i], ma7: ma[i] ?? 0 }));
+  const tokensByDay = new Map(s.byDay.map((d) => [d.day, tokens(totalTokens(d))]));
+  const tipOf = (day: string) => `${shortDay(day)} · ${tokensByDay.get(day) ?? "0"} tokens`;
+  const rows = dense.map((r, i) => ({ ...r, total: totals[i], ma7: ma[i] ?? 0, tooltipLabel: tipOf(r.day) }));
   return { rows, models };
 }
 

@@ -98,3 +98,8 @@ export function fillDays<T extends { day: string }>(
   }
   return out;
 }
+
+/** All tokens: input + output + cache write + cache read. */
+export function totalTokens(t: { input: number; output: number; cacheCreate: number; cacheRead: number }): number {
+  return t.input + t.output + t.cacheCreate + t.cacheRead;
+}

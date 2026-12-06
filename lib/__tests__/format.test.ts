@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayKeyOf, fmtCount, fmtDelta, fmtMultiple, fmtShare, fmtUSDShort, modelColor,
-  effortColor, modelPalette, shortModel } from "../format";
+  effortColor, modelPalette, shortModel, tokenBreakdown, tokens } from "../format";
 
 describe("fmtDelta", () => {
   it("carries the direction as an arrow, not just colour", () => {
@@ -97,5 +97,19 @@ describe("fmtCount", () => {
     expect(fmtCount(0, "msg")).toBe("0 msgs");
     expect(fmtCount(721, "msg")).toBe("721 msgs");
     expect(fmtCount(12345, "session")).toBe("12,345 sessions");
+  });
+});
+
+describe("tokens / tokenBreakdown", () => {
+  it("abbreviates by magnitude", () => {
+    expect(tokens(999)).toBe("999");
+    expect(tokens(1500)).toBe("1.5k");
+    expect(tokens(1_234_000)).toBe("1.23M");
+    expect(tokens(2_500_000_000)).toBe("2.50B");
+  });
+  it("lists the four token types", () => {
+    expect(tokenBreakdown({ input: 1_200_000, output: 345_000, cacheCreate: 3_100_000, cacheRead: 120_000_000 })).toBe(
+      "in 1.20M · out 345.0k · cache wr 3.10M · cache rd 120.00M",
+    );
   });
 });
