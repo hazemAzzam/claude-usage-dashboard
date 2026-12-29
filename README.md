@@ -277,8 +277,9 @@ cp .env.example .env.local
 - **`lib/usage.ts`** — aggregation only now (`summarize()`); it gets already-parsed
   records from `lib/usage-cache.ts` instead of scanning transcripts itself.
 - **`lib/pricing.ts`** — per-model rates in $/1M tokens. Cache writes are priced at
-  1.25× input (5-minute TTL) or 2× (1-hour TTL); cache reads at 0.1× input. Model
-  matching is longest-prefix, so new model variants degrade gracefully.
+  1.25× input (5-minute TTL) or 2× (1-hour TTL); cache reads at 0.1× input,
+  or less for models with their own multiplier. Haiku 5.5 costs more when a prompt is over
+  100k tokens. A model newer than the table gets its family's newest known price.
 - **`lib/effort.ts`** — pure, client-safe module defining the `Effort` type, its
   display order, and UI labels (see [Effort levels](#effort-levels)). Both the
   server-only aggregation in `lib/usage.ts` and client components import from it.

@@ -1,6 +1,6 @@
 import "server-only";
 import { compareEffort, type Effort } from "./effort";
-import { ratesFor, type Rates } from "./pricing";
+import { ratesFor } from "./pricing";
 import { getCachedRecords, type SweepStats } from "./usage-cache";
 
 export { projectsDir } from "./usage-cache";
@@ -69,14 +69,6 @@ function cutoff(range: Range, now: number): number {
 const empty = () => ({ cost: 0, input: 0, output: 0, cacheCreate: 0, cacheRead: 0, messages: 0, saved: 0 });
 export type Bucket = ReturnType<typeof empty>;
 
-// ratesFor() scans a prefix table; memoise per model id for the hot loop.
-const rateMemo = new Map<string, Rates>();
-function rates(model: string): Rates {
-  let r = rateMemo.get(model);
-  if (!r) rateMemo.set(model, (r = ratesFor(model)));
-  return r;
-}
-
 // Per-record price parts, computed ONCE per record and shared by every bucket
 // it is folded into. `write` is the cache-write cost taken as the residual of
 // r.cost (exact, including the 5m/1h TTL split that raw counts can't recover).
@@ -90,7 +82,7 @@ interface Priced {
 }
 const NO_PRICE: Priced = { inC: 0, outC: 0, crC: 0, write: 0, saved: 0, net: 0 };
 function priced(r: UsageRecord): Priced {
-  const x = rates(r.model);
+  const x = ratesFor(r.model, r.input + r.cacheCreate + r.cacheRead);
   const inC = (r.input * x.input) / 1e6;
   const outC = (r.output * x.output) / 1e6;
   const crC = (r.cacheRead * x.cacheRead) / 1e6;
