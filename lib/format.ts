@@ -48,7 +48,7 @@ export function shortDay(day: string): string {
   return `${months[m - 1]} ${d}`;
 }
 
-// Share of all input volume served cheaply from cache (cache reads ≈ 10% of
+// Share of all input volume served cheaply from cache (cache reads cost 2.5% to 10% of the
 // input price). Shared by the Daily and Efficiency views' derivation hooks —
 // kept here rather than duplicated in each hook file.
 export function cacheShare(t: { input: number; cacheCreate: number; cacheRead: number }): number {
